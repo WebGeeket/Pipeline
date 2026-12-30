@@ -1,4 +1,7 @@
-// import * as z from 'zod'
+import type z from 'zod'
+import { authClient } from '@/lib/auth-client'
+import { useState } from 'react'
+import { signUpSchema } from '@/schemas/authSchema'
 import { Controller, useForm } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -19,16 +22,13 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Link, useNavigate } from '@tanstack/react-router'
-import type z from 'zod'
-import { signUpSchema } from '@/schemas/authSchema'
-import { authClient } from '@/lib/auth-client'
-import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 
 export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+
   const form = useForm<z.infer<typeof signUpSchema>>({
     defaultValues: {
       name: '',
@@ -40,29 +40,38 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
   })
 
   const onSubmit = async (data: z.infer<typeof signUpSchema>) => {
-    await authClient.signUp.email(
-      {
-        email: data.email,
-        password: data.password,
-        name: data.name,
-        callbackURL: '/',
-      },
-      {
-        onRequest: () => {
-          setLoading(true)
+    try {
+      await authClient.signUp.email(
+        {
+          email: data.email,
+          password: data.password,
+          name: data.name,
+          callbackURL: '/',
         },
-        onSuccess: () => {
-          //redirect to the dashboard or sign in page
-          setLoading(true)
-          form.reset()
-          navigate({ to: '/' })
+        {
+          onRequest: () => {
+            setLoading(true)
+          },
+          onSuccess: () => {
+            setLoading(true)
+            form.reset()
+            navigate({ to: '/' })
+          },
+          onError: (ctx) => {
+            setLoading(false)
+            if (ctx.error.status === 422)
+              setError('This email is already registered!')
+            if (ctx.error instanceof Error) {
+              setError(ctx.error.message)
+            }
+          },
         },
-        onError: (ctx) => {
-          // display the error message
-          if (ctx.error instanceof Error) setError(ctx.error.message)
-        },
-      },
-    )
+      )
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(error.message || 'Something went wrong during signup.')
+      }
+    }
   }
 
   return (
@@ -163,7 +172,11 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
             />
             <FieldGroup>
               <Field>
-                <Button type="submit" disabled={loading}>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="cursor-pointer"
+                >
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
