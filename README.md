@@ -1,4 +1,4 @@
-Welcome to your new TanStack Start app!
+Welcome to Pipeline, a job search tracker app powered with Tanstack start as a framework and Better Auth authentication, Neon Database with Drizzle ORM.
 
 # Getting Started
 
