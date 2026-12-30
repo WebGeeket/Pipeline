@@ -1,5 +1,5 @@
 // import * as z from 'zod'
-import { useForm, type SubmitHandler } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
@@ -13,19 +13,23 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import type z from 'zod'
 import { signUpSchema } from '@/schemas/authSchema'
+import { authClient } from '@/lib/auth-client'
+import { useState } from 'react'
+import { Loader2 } from 'lucide-react'
 
 export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
-  const {
-    handleSubmit,
-    formState: { errors },
-  } = useForm<z.infer<typeof signUpSchema>>({
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+  const form = useForm<z.infer<typeof signUpSchema>>({
     defaultValues: {
       name: '',
       email: '',
@@ -36,7 +40,29 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
   })
 
   const onSubmit = async (data: z.infer<typeof signUpSchema>) => {
-    console.log(data)
+    await authClient.signUp.email(
+      {
+        email: data.email,
+        password: data.password,
+        name: data.name,
+        callbackURL: '/',
+      },
+      {
+        onRequest: () => {
+          setLoading(true)
+        },
+        onSuccess: () => {
+          //redirect to the dashboard or sign in page
+          setLoading(true)
+          form.reset()
+          navigate({ to: '/' })
+        },
+        onError: (ctx) => {
+          // display the error message
+          if (ctx.error instanceof Error) setError(ctx.error.message)
+        },
+      },
+    )
   }
 
   return (
@@ -46,56 +72,107 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
         <CardDescription>
           Enter your information below to create your account
         </CardDescription>
+        {error && <span className="text-red-500 px-6 mt-2">{error}</span>}
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="Full Name">Full Name</FieldLabel>
-              <Input
-                id="fullName"
-                type="text"
-                placeholder="John Doe"
-                name="fullName"
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input
-                id="email"
-                type="email"
-                placeholder="m@example.com"
-                name="email"
-              />
-              <FieldDescription>
-                We&apos;ll use this to contact you. We will not share your email
-                with anyone else.
-              </FieldDescription>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
-              <Input id="password" type="password" name="password" />
-              <FieldDescription>
-                Must be at least 8 characters long.
-              </FieldDescription>
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="confirmPassword">
-                Confirm Password
-              </FieldLabel>
-              <Input
-                id="confirmPassword"
-                type="password"
-                name="confirmPassword"
-              />
-
-              <FieldDescription>Please confirm your password.</FieldDescription>
-            </Field>
+            <Controller
+              control={form.control}
+              name="name"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Full Name</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    type="text"
+                    placeholder="John Doe"
+                    name={field.name}
+                  />
+                  {fieldState.error && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="email"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    type="email"
+                    placeholder="me@example.com"
+                    name={field.name}
+                  />
+                  {fieldState.error && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="password"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    type="password"
+                    name={field.name}
+                  />
+                  <FieldDescription>
+                    Must be at least 8 characters long.
+                  </FieldDescription>
+                  {fieldState.error && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="confirmPassword"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Confirm Password</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    type="password"
+                    name={field.name}
+                  />
+                  <FieldDescription>
+                    Please confirm your password.
+                  </FieldDescription>
+                  {fieldState.error && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
             <FieldGroup>
               <Field>
-                <Button type="submit">Create Account</Button>
+                <Button type="submit" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Creating account...
+                    </>
+                  ) : (
+                    'Create Account'
+                  )}
+                </Button>
                 <Button variant="outline" type="button">
                   Sign up with Google
                 </Button>

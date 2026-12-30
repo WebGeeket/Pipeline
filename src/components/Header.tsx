@@ -63,7 +63,6 @@ export default function Header() {
             </svg>
           </a>
           <BetterAuthHeader />
-
           <ThemeToggle />
         </div>
       </nav>

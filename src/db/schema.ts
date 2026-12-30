@@ -1,14 +1,14 @@
-import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 
-export const todos = pgTable('todos', {
-  id: serial().primaryKey(),
-  title: text().notNull(),
-  createdAt: timestamp('created_at').defaultNow(),
-})
+// export const todos = pgTable('todos', {
+//   id: serial().primaryKey(),
+//   title: text().notNull(),
+//   createdAt: timestamp('created_at').defaultNow(),
+// })
 
 import { boolean, index } from 'drizzle-orm/pg-core'
 
-export const user = pgTable('user', {
+export const users = pgTable('users', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
@@ -35,7 +35,7 @@ export const session = pgTable(
     userAgent: text('userAgent'),
     userId: text('userId')
       .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .references(() => users.id, { onDelete: 'cascade' }),
   },
   (table) => [index('session_userId_idx').on(table.userId)],
 )
@@ -48,7 +48,7 @@ export const account = pgTable(
     providerId: text('providerId').notNull(),
     userId: text('userId')
       .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .references(() => users.id, { onDelete: 'cascade' }),
     accessToken: text('accessToken'),
     refreshToken: text('refreshToken'),
     idToken: text('idToken'),
