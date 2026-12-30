@@ -1,0 +1,27 @@
+{
+  "bundler": "vite",
+  "projectName": "pipeline-app",
+  "mode": "file-router",
+  "typescript": true,
+  "packageManager": "npm",
+  "includeExamples": true,
+  "tailwind": true,
+  "projectPreset": "default",
+  "routerOnly": false,
+  "addOnOptions": {
+    "drizzle": {
+      "database": "postgresql"
+    }
+  },
+  "git": true,
+  "install": true,
+  "intent": true,
+  "version": 1,
+  "framework": "react",
+  "chosenAddOns": [
+    "prettier",
+    "drizzle",
+    "better-auth",
+    "tanstack-query"
+  ]
+}
